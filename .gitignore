@@ -1,0 +1,13 @@
+# 脚本生成的答题结果与导出
+out/
+docker/export/*
+!docker/export/.gitkeep
+
+# 本地环境配置
+docker/.env
+
+# 编辑器与系统文件
+.idea/
+.vscode/
+*.log
+.DS_Store
