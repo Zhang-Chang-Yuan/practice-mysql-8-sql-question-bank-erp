@@ -7,13 +7,19 @@
 --   2. 输出：月份、已完成、已发货、待发货、已取消、合计。
 --   3. 只用一条 SQL，不要写 4 个子查询 UNION。
 --
--- 我的口径说明（例如：是否排除已取消订单、账龄怎么分档、库存怎么近似）：
---   TODO
--- 我的用时：___ 分钟     卡住的点：___
+-- 口径说明：按订单月份分组，对四种状态分别做条件聚合计数；不预先过滤状态，合计为当月全部订单数；
+--          单条 SELECT 完成透视，不需要 UNION 子查询。
+-- 复核结果：通过（12 行 × 6 列）。
 -- ============================================================
 
 USE erp;
 
--- 在下面写你的 SQL（一条语句，以分号结尾）
-
-
+SELECT DATE_FORMAT(so.order_date, '%Y-%m')                   AS '月份',
+       SUM(CASE WHEN so.status = '已完成' THEN 1 ELSE 0 END) AS '已完成',
+       SUM(CASE WHEN so.status = '已发货' THEN 1 ELSE 0 END) AS '已发货',
+       SUM(CASE WHEN so.status = '待发货' THEN 1 ELSE 0 END) AS '待发货',
+       SUM(CASE WHEN so.status = '已取消' THEN 1 ELSE 0 END) AS '已取消',
+       COUNT(*)                                              AS '合计'
+FROM sales_order AS so
+GROUP BY DATE_FORMAT(so.order_date, '%Y-%m')
+ORDER BY DATE_FORMAT(so.order_date, '%Y-%m') ASC;

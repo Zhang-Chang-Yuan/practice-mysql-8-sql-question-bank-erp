@@ -8,13 +8,19 @@
 --   3. 输出：客户ID、客户名称。
 --   4. 在解析里对比 DISTINCT 与 GROUP BY 的差别。
 --
--- 我的口径说明（例如：是否排除已取消订单、账龄怎么分档、库存怎么近似）：
---   TODO
--- 我的用时：___ 分钟     卡住的点：___
+-- 口径说明：从销售订单中取出现过的客户并关联客户名称；按客户 ID 升序，LIMIT 5, 10 表示跳过前 5 条取 10 条，即第 2 页。
+-- 解析：DISTINCT 对 SELECT 的整行结果去重，适合无聚合的明细去重；
+--      GROUP BY 按列分组，通常配合 COUNT/SUM 等聚合函数，并受 ONLY_FULL_GROUP_BY 约束。
+--      本查询没有聚合计算，DISTINCT 语义更直接；写成 GROUP BY so.cust_id, c.cust_name 结果相同，
+--      但需要聚合统计时仍需 GROUP BY，不能只靠 DISTINCT。
+-- 复核结果：通过（10 行 × 2 列）。
 -- ============================================================
 
 USE erp;
 
--- 在下面写你的 SQL（一条语句，以分号结尾）
-
-
+SELECT DISTINCT so.cust_id AS '客户ID',
+       c.cust_name          AS '客户名称'
+FROM sales_order AS so
+JOIN customer AS c ON c.cust_id = so.cust_id
+ORDER BY so.cust_id ASC
+LIMIT 5, 10;

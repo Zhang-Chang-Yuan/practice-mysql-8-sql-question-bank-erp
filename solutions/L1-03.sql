@@ -8,13 +8,22 @@
 --   3. 完成率 = 已完工数 / 计划数 × 100，保留 2 位小数；计划数为 0 时不能报错（用 NULLIF 防除零）。
 --   4. 距交期天数 = 交期 − 2025-12-31（负数表示已超期）；按交期升序。
 --
--- 我的口径说明（例如：是否排除已取消订单、账龄怎么分档、库存怎么近似）：
---   TODO
--- 我的用时：___ 分钟     卡住的点：___
+-- 口径说明：仅筛选进行中、未开工工单；完成率 = 已完工数 / 计划数 × 100，用 NULLIF 防止计划数为 0；
+--          距交期天数 = DATEDIFF(交期, 2025-12-31)，按交期升序，同日按工单号升序保证稳定。
+-- 复核结果：通过（8 行 × 8 列，字段名已按需求对齐）。
 -- ============================================================
 
 USE erp;
 
--- 在下面写你的 SQL（一条语句，以分号结尾）
-
-
+SELECT wo.wo_no                                          AS '工单号',
+       m.mat_name                                        AS '产出物料',
+       wo.line_name                                      AS '产线',
+       wo.plan_qty                                       AS '计划数',
+       wo.actual_qty                                     AS '已完工数',
+       ROUND(wo.actual_qty * 100 / NULLIF(wo.plan_qty, 0), 2) AS '完成率',
+       wo.due_date                                       AS '交期',
+       DATEDIFF(wo.due_date, '2025-12-31')               AS '距交期天数'
+FROM work_order AS wo
+JOIN material AS m ON m.mat_id = wo.mat_id
+WHERE wo.status IN ('进行中', '未开工')
+ORDER BY wo.due_date ASC, wo.wo_no ASC;

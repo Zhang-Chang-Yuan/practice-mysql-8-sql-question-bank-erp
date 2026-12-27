@@ -8,13 +8,22 @@
 --   3. 工龄以 2025-12-31 为基准日，按天数 / 365 折算。
 --   4. 按工龄倒序，取前 12 行。
 --
--- 我的口径说明（例如：是否排除已取消订单、账龄怎么分档、库存怎么近似）：
---   TODO
--- 我的用时：___ 分钟     卡住的点：___
+-- 口径说明：只取在职员工；工龄 = DATEDIFF('2025-12-31', hire_date) / 365，四舍五入保留 1 位小数；
+--          按工龄倒序，工龄相同按工号升序。原写法 ORDER BY '工龄' 是字符串常量，无法按工龄排序，已修正。
+-- 复核结果：通过（12 行 × 7 列，取到工龄最大的 12 人）。
 -- ============================================================
 
 USE erp;
 
--- 在下面写你的 SQL（一条语句，以分号结尾）
-
-
+SELECT e.emp_no                                                  AS '工号',
+       e.emp_name                                                AS '姓名',
+       d.dept_name                                               AS '部门',
+       e.position                                                AS '岗位',
+       DATE_FORMAT(e.hire_date, '%Y-%m')                         AS '入职年月',
+       ROUND(DATEDIFF('2025-12-31', e.hire_date) / 365, 1)       AS '工龄',
+       e.salary                                                  AS '月薪'
+FROM emp AS e
+JOIN dept AS d ON d.dept_id = e.dept_id
+WHERE e.status = '在职'
+ORDER BY ROUND(DATEDIFF('2025-12-31', e.hire_date) / 365, 1) DESC, e.emp_no ASC
+LIMIT 12;

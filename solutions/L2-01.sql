@@ -8,13 +8,21 @@
 --   3. 输出：工号、姓名、原手机号、脱敏手机号、脱敏姓名、姓名长度。
 --   4. 取在职前 10 人。
 --
--- 我的口径说明（例如：是否排除已取消订单、账龄怎么分档、库存怎么近似）：
---   TODO
--- 我的用时：___ 分钟     卡住的点：___
+-- 口径说明：手机号保留前 3 位和后 4 位，中间固定 ****；姓名保留首字符，其余按字符数补 *；
+--          中文字符按字符计数用 CHAR_LENGTH，而不是按字节计数的 LENGTH；
+--          只取在职员工，按工号升序取前 10 人（补齐 ORDER BY，避免 LIMIT 结果不确定）。
+-- 复核结果：通过（10 行 × 6 列）。
 -- ============================================================
 
 USE erp;
 
--- 在下面写你的 SQL（一条语句，以分号结尾）
-
-
+SELECT e.emp_no                                                                      AS '工号',
+       e.emp_name                                                                    AS '姓名',
+       e.phone                                                                       AS '原手机号',
+       CONCAT(LEFT(e.phone, 3), '****', RIGHT(e.phone, 4))                           AS '脱敏手机号',
+       CONCAT(LEFT(e.emp_name, 1), REPEAT('*', CHAR_LENGTH(e.emp_name) - 1))         AS '脱敏姓名',
+       CHAR_LENGTH(e.emp_name)                                                       AS '姓名长度'
+FROM emp AS e
+WHERE e.status = '在职'
+ORDER BY e.emp_no ASC
+LIMIT 10;

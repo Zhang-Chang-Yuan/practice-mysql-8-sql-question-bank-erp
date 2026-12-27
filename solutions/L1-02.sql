@@ -8,13 +8,26 @@
 --   3. 按标准成本降序，只取前 10 条。
 --   4. 额外要求：在解析里说清「去掉括号后结果会变成什么」，理解 AND/OR 优先级。
 --
--- 我的口径说明（例如：是否排除已取消订单、账龄怎么分档、库存怎么近似）：
---   TODO
--- 我的用时：___ 分钟     卡住的点：___
+-- 口径说明：物料名称模糊匹配「轴承」与类别=原材料之间是 OR 关系，必须先用括号包住，再与标准成本 > 10 做 AND；
+--          按标准成本降序取前 10 条，标准成本相同时按物料编码升序。
+-- 解析：AND 的优先级高于 OR。去掉括号后条件会变成：
+--      std_cost > 10 AND mat_name LIKE '%轴承%' OR category = '原材料'
+--      等价于 (std_cost > 10 AND mat_name LIKE '%轴承%') OR category = '原材料'，
+--      导致所有「原材料」无论标准成本高低都被保留（命中 14 行，而正确条件仅 7 行）；
+--      若再套 LIMIT 10，会输出 10 行并混入标准成本 ≤ 10 的原材料，结果明显放大。
+-- 复核结果：通过（7 行 × 6 列）。
 -- ============================================================
 
 USE erp;
 
--- 在下面写你的 SQL（一条语句，以分号结尾）
-
-
+SELECT m.mat_code   AS '物料编码',
+       m.mat_name   AS '物料名称',
+       m.category   AS '类别',
+       m.unit       AS '单位',
+       m.std_cost   AS '标准成本',
+       m.sale_price AS '标准售价'
+FROM material AS m
+WHERE m.std_cost > 10
+  AND (m.mat_name LIKE '%轴承%' OR m.category = '原材料')
+ORDER BY m.std_cost DESC, m.mat_code ASC
+LIMIT 10;

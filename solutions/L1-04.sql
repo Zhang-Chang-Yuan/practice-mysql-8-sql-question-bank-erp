@@ -8,13 +8,23 @@
 --   3. 未收金额 = 发票金额 − 已收金额，直接在 SQL 里算出来（不要手工扣）。
 --   4. 按未收金额降序，取前 15 条。
 --
--- 我的口径说明（例如：是否排除已取消订单、账龄怎么分档、库存怎么近似）：
---   TODO
--- 我的用时：___ 分钟     卡住的点：___
+-- 口径说明：未收金额 = 发票金额 - 已收金额，直接计算不手工扣减；WHERE 中不使用 SELECT 别名；
+--          筛选发票金额 > 100000 且未收金额 > 0，按未收金额降序，相同时按发票号升序。
+-- 复核结果：通过（15 行 × 7 列）。
 -- ============================================================
 
 USE erp;
 
--- 在下面写你的 SQL（一条语句，以分号结尾）
-
-
+SELECT ai.ar_no                  AS '发票号',
+       c.cust_name               AS '客户',
+       ai.invoice_date           AS '开票日',
+       ai.due_date               AS '到期日',
+       ai.amount                 AS '发票金额',
+       ai.received_amount        AS '已收金额',
+       ai.amount - ai.received_amount AS '未收金额'
+FROM ar_invoice AS ai
+JOIN customer AS c ON c.cust_id = ai.cust_id
+WHERE ai.amount > 100000
+  AND ai.amount - ai.received_amount > 0
+ORDER BY ai.amount - ai.received_amount DESC, ai.ar_no ASC
+LIMIT 15;

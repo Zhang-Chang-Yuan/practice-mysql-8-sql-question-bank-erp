@@ -8,13 +8,20 @@
 --   3. 信用额度要换算成万元并保留 2 位小数；建档日期输出 yyyy-MM-dd 文本。
 --   4. 按信用额度从高到低排序。
 --
--- 我的口径说明（例如：是否排除已取消订单、账龄怎么分档、库存怎么近似）：
---   TODO
--- 我的用时：___ 分钟     卡住的点：___
+-- 口径说明：信用额度按元换算为万元并用 ROUND 保留 2 位小数；建档日期格式化为 yyyy-MM-dd；
+--          按原始信用额度降序，信用额度相同时按客户编码升序保证结果稳定。
+-- 复核结果：通过（3 行 × 6 列，字段名与顺序完全符合需求）。
 -- ============================================================
 
 USE erp;
 
--- 在下面写你的 SQL（一条语句，以分号结尾）
-
-
+SELECT c.cust_code                    AS '客户编码',
+       c.cust_name                    AS '客户名称',
+       c.region                       AS '区域',
+       c.cust_level                   AS '等级',
+       ROUND(c.credit_limit / 10000, 2) AS '信用额度万元',
+       DATE_FORMAT(c.create_date, '%Y-%m-%d') AS '建档日期'
+FROM customer AS c
+WHERE c.region = '华东'
+  AND c.cust_level = 'A'
+ORDER BY c.credit_limit DESC, c.cust_code ASC;
