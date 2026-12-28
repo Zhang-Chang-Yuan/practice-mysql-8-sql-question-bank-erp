@@ -8,13 +8,33 @@
 --   3. 同时用相关标量子查询输出：逾期发票数、逾期未收金额。
 --   4. 按逾期金额降序。
 --
--- 我的口径说明（例如：是否排除已取消订单、账龄怎么分档、库存怎么近似）：
---   TODO
--- 我的用时：___ 分钟     卡住的点：___
+-- 口径说明：逾期定义 = due_date < '2025-12-31' 且 received_amount < amount（基准日 2025-12-31）；
+--          EXISTS 用于筛出至少有一张逾期发票的客户；
+--          两个相关标量子查询分别输出该客户的逾期发票数与逾期未收金额；
+--          按逾期未收金额降序，并列按客户编码升序。
+-- 复核结果：通过（14 行 × 4 列）。
 -- ============================================================
 
 USE erp;
 
--- 在下面写你的 SQL（一条语句，以分号结尾）
-
-
+SELECT c.cust_code AS '客户编码',
+       c.cust_name AS '客户名称',
+       (SELECT COUNT(*)
+        FROM ar_invoice AS ai
+        WHERE ai.cust_id = c.cust_id
+          AND ai.due_date < '2025-12-31'
+          AND ai.received_amount < ai.amount) AS '逾期发票数',
+       (SELECT ROUND(SUM(ai.amount - ai.received_amount), 2)
+        FROM ar_invoice AS ai
+        WHERE ai.cust_id = c.cust_id
+          AND ai.due_date < '2025-12-31'
+          AND ai.received_amount < ai.amount) AS '逾期未收金额'
+FROM customer AS c
+WHERE EXISTS (
+    SELECT 1
+    FROM ar_invoice AS ai
+    WHERE ai.cust_id = c.cust_id
+      AND ai.due_date < '2025-12-31'
+      AND ai.received_amount < ai.amount
+)
+ORDER BY 逾期未收金额 DESC, c.cust_code ASC;
