@@ -31,12 +31,15 @@ fi
 ok=0
 skip=0
 bad=0
-for f in solutions/L*.sql; do
-  case "$f" in
+for dir in questions/01/*/; do
+  [ -d "$dir" ] || continue
+  f="${dir}solution.sql"
+  [ -f "$f" ] || continue
+  id=$(basename "${dir%/}")
+  case "$id" in
     *"$FILTER"*) ;;
     *) continue ;;
   esac
-  id=$(basename "$f" .sql)
   # 没写 SQL 的（只有注释/空行）直接跳过
   if ! grep -qiE '^[[:space:]]*(select|with)[[:space:]]' "$f"; then
     printf '  --   %-6s 还没写，跳过\n' "$id"
@@ -82,4 +85,4 @@ if [ "$bad" -gt 0 ]; then
   echo "报错多半是：表名/字段名写错、GROUP BY 少了列、窗口函数写进了 WHERE。"
   exit 1
 fi
-echo "跑完记得对一下 questions/self-check-anchors.md 的行数。"
+echo "跑完记得对一下各题目目录 README.md 的自查锚点。"
